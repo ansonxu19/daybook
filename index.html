@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Daybook</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Daybook">
+<meta name="theme-color" content="#fdf1ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10141f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --bg:#ffffff; --bg-soft:#f6f7fb; --card:#ffffff; --text:#1b2540; --muted:#8a92a6;
+    --blue:#2e5bd7; --yellow:#f2b636; --red:#d24b3f;
+    --grad:linear-gradient(125deg,#fdeae4 0%,#f4e9f2 45%,#e5ebfb 100%);
+    --line:#edeff5; --shadow:0 6px 22px rgba(27,37,64,.08); --fab-shadow:0 10px 24px rgba(46,91,215,.38);
+    --cell-sel:#f2b636; --cell-sel-text:#1b2540;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#10141f; --bg-soft:#161b29; --card:#1b2132; --text:#e8ebf4; --muted:#8b93a8;
+      --blue:#6b8ff0; --yellow:#e6b64a; --red:#e07a6d;
+      --grad:linear-gradient(125deg,#2a2030 0%,#232135 45%,#1b2340 100%);
+      --line:#252c3f; --shadow:0 6px 22px rgba(0,0,0,.35); --fab-shadow:0 10px 24px rgba(46,91,215,.45);
+      --cell-sel:#e6b64a; --cell-sel-text:#10141f;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#10141f; --bg-soft:#161b29; --card:#1b2132; --text:#e8ebf4; --muted:#8b93a8;
+    --blue:#6b8ff0; --yellow:#e6b64a; --red:#e07a6d;
+    --grad:linear-gradient(125deg,#2a2030 0%,#232135 45%,#1b2340 100%);
+    --line:#252c3f; --shadow:0 6px 22px rgba(0,0,0,.35); --fab-shadow:0 10px 24px rgba(46,91,215,.45);
+    --cell-sel:#e6b64a; --cell-sel-text:#10141f;
+  }
+  :root[data-theme="light"]{
+    --bg:#ffffff; --bg-soft:#f6f7fb; --card:#ffffff; --text:#1b2540; --muted:#8a92a6;
+    --blue:#2e5bd7; --yellow:#f2b636; --red:#d24b3f;
+    --grad:linear-gradient(125deg,#fdeae4 0%,#f4e9f2 45%,#e5ebfb 100%);
+    --line:#edeff5; --shadow:0 6px 22px rgba(27,37,64,.08); --fab-shadow:0 10px 24px rgba(46,91,215,.38);
+    --cell-sel:#f2b636; --cell-sel-text:#1b2540;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{
+    background:var(--bg-soft); color:var(--text);
+    font-family:ui-rounded,"SF Pro Rounded","Avenir Next","Nunito",system-ui,sans-serif;
+    display:flex; justify-content:center;
+  }
+  #phone{
+    width:100%; max-width:430px; min-height:100dvh; position:relative; background:var(--bg);
+    display:flex; flex-direction:column; padding-top:env(safe-area-inset-top);
+  }
+  @media (min-width:520px){
+    body{padding:24px 0}
+    #phone{margin:auto; min-height:min(844px,92vh); max-height:92vh; border-radius:44px; box-shadow:0 30px 80px rgba(0,0,0,.18); overflow:hidden}
+  }
+  main{flex:1; overflow-y:auto; padding-bottom:130px; scrollbar-width:none}
+  main::-webkit-scrollbar{display:none}
+
+  /* ---------- greeting header (Today) ---------- */
+  .hero{background:var(--grad); padding:26px 22px 54px; border-radius:0 0 28px 28px; position:relative}
+  .hero-row{display:flex; justify-content:space-between; align-items:flex-start; gap:14px}
+  .hero h1{margin:0 0 6px; font-size:26px; font-weight:700; letter-spacing:-.01em}
+  .hero .quote{margin:0; font-size:13.5px; line-height:1.5; color:var(--muted); max-width:26ch}
+  .avatar{
+    width:44px; height:44px; border-radius:50%; flex:none; border:0; cursor:pointer;
+    background:var(--blue); color:#fff; font-size:17px; font-weight:700;
+    display:grid; place-items:center; box-shadow:var(--shadow);
+  }
+  /* stats card overlapping hero */
+  .stats{
+    margin:-38px 22px 0; background:var(--card); border-radius:20px; box-shadow:var(--shadow);
+    padding:16px 18px; display:flex; align-items:center; gap:16px; position:relative; z-index:2;
+  }
+  .stats .date{font-size:12.5px; color:var(--muted); position:absolute; top:14px; right:18px}
+  .donut{flex:none}
+  .legend{display:flex; flex-direction:column; gap:7px; font-size:13px; margin-top:14px}
+  .legend span{display:flex; align-items:center; gap:8px; color:var(--muted)}
+  .dot{width:8px; height:8px; border-radius:50%; flex:none}
+  .dot.b{background:var(--blue)} .dot.r{background:var(--red)} .dot.y{background:var(--yellow)}
+
+  .section-title{font-size:17px; font-weight:700; margin:24px 22px 10px}
+
+  /* ---------- task cards ---------- */
+  .cards{padding:0 22px; display:flex; flex-direction:column; gap:10px}
+  .task{position:relative; overflow:hidden; border-radius:16px}
+  .task .under{
+    position:absolute; inset:0; border-radius:16px; display:flex; align-items:center;
+    justify-content:space-between; padding:0 16px; font-size:11px; font-weight:800;
+    letter-spacing:.08em; text-transform:uppercase;
+  }
+  .under .tmrw{color:var(--blue)} .under .del{color:var(--red)}
+  .task-inner{
+    position:relative; display:flex; align-items:center; gap:13px; background:var(--card);
+    border-radius:16px; box-shadow:var(--shadow); padding:14px 14px 14px 16px; touch-action:pan-y;
+    transition:transform .25s cubic-bezier(.3,.9,.4,1); border:1px solid var(--line);
+  }
+  .check{
+    width:24px; height:24px; flex:none; border-radius:50%; background:transparent; cursor:pointer;
+    border:2.4px solid var(--ring); display:grid; place-items:center; padding:0; transition:background .2s;
+  }
+  .check svg{width:12px; height:12px; overflow:visible}
+  .check path{fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:20; stroke-dashoffset:20}
+  .task.done .check{background:var(--ring)}
+  .task.done .check path{stroke-dashoffset:0; transition:stroke-dashoffset .3s .05s ease-out}
+  .t-body{flex:1; min-width:0}
+  .t-title{font-size:15.5px; font-weight:600; line-height:1.3; overflow-wrap:break-word; position:relative; display:inline-block}
+  .t-title::after{content:""; position:absolute; left:0; top:52%; height:1.8px; width:0; background:var(--muted); transition:width .35s}
+  .task.done .t-title{color:var(--muted)} .task.done .t-title::after{width:100%}
+  .t-sub{font-size:12.5px; color:var(--muted); margin-top:2px}
+  .t-sub .carried{color:var(--red)}
+  .edit{
+    width:32px; height:32px; flex:none; border:0; border-radius:10px; background:var(--bg-soft);
+    color:var(--muted); cursor:pointer; display:grid; place-items:center;
+  }
+  .edit svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round}
+
+  .empty{text-align:center; color:var(--muted); padding:44px 30px; font-size:15px; line-height:1.6}
+  .empty .big{font-size:34px; display:block; margin-bottom:8px}
+
+  /* ---------- calendar view ---------- */
+  .cal-head{display:flex; align-items:center; justify-content:center; gap:18px; padding:24px 0 8px}
+  .cal-head b{font-size:16.5px; font-weight:700; min-width:130px; text-align:center}
+  .cal-head button{border:0; background:none; color:var(--text); font-size:18px; cursor:pointer; padding:6px 10px}
+  .grid{display:grid; grid-template-columns:repeat(7,1fr); padding:0 16px; row-gap:4px}
+  .dow{font-size:11.5px; color:var(--muted); text-align:center; padding:8px 0; font-weight:600}
+  .cell{
+    aspect-ratio:1; max-height:46px; border:0; background:none; color:var(--text); font:inherit; font-size:14px;
+    border-radius:12px; cursor:pointer; position:relative; display:grid; place-items:center;
+  }
+  .cell:disabled{opacity:0}
+  .cell.sel{background:var(--cell-sel); color:var(--cell-sel-text); font-weight:700}
+  .cell.today:not(.sel){color:var(--blue); font-weight:700}
+  .cell .mark{position:absolute; bottom:5px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:var(--blue)}
+  .cell.sel .mark{background:var(--cell-sel-text)}
+
+  /* ---------- bottom nav & FAB ---------- */
+  #bar{
+    position:absolute; left:0; right:0; bottom:0; z-index:5; background:var(--card);
+    border-top:1px solid var(--line); display:flex; justify-content:space-around; align-items:center;
+    padding:10px 70px calc(12px + env(safe-area-inset-bottom)) 24px;
+  }
+  #bar button{border:0; background:none; color:var(--muted); cursor:pointer; padding:8px 18px}
+  #bar button.on{color:var(--blue)}
+  #bar svg{width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+  #addBtn{
+    position:absolute; right:20px; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:6;
+    width:58px; height:58px; border-radius:50%; border:0; background:var(--blue); color:#fff;
+    font-size:28px; line-height:0; cursor:pointer; box-shadow:var(--fab-shadow); transition:transform .15s;
+  }
+  #addBtn:active{transform:scale(.9)}
+
+  /* ---------- sheet ---------- */
+  #scrim{position:absolute; inset:0; background:rgba(15,20,35,.45); opacity:0; pointer-events:none; transition:opacity .25s; z-index:8}
+  #scrim.open{opacity:1; pointer-events:auto}
+  #sheet{
+    position:absolute; left:0; right:0; bottom:0; z-index:9; background:var(--card);
+    border-radius:26px 26px 0 0; padding:16px 22px calc(20px + env(safe-area-inset-bottom));
+    transform:translateY(105%); transition:transform .3s cubic-bezier(.3,.9,.4,1); box-shadow:0 -10px 40px rgba(0,0,0,.15);
+  }
+  #sheet.open{transform:translateY(0)}
+  #sheet .grab{width:38px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 16px}
+  #taskInput{
+    width:100%; border:1.5px solid var(--line); border-radius:14px; background:var(--bg-soft);
+    color:var(--text); font:inherit; font-size:16.5px; padding:14px 16px; outline:none;
+  }
+  #taskInput:focus{border-color:var(--blue)}
+  .chips{display:flex; gap:8px; margin:14px 0 0; flex-wrap:wrap}
+  .chip{
+    border:1.5px solid var(--line); background:transparent; color:var(--muted); font:inherit; font-size:13px;
+    font-weight:600; padding:8px 14px; border-radius:999px; cursor:pointer; transition:all .2s;
+  }
+  .chip.on{background:var(--blue); border-color:var(--blue); color:#fff}
+  #dayPick{display:none; margin-top:10px} #dayPick.show{display:flex}
+  #saveBtn{
+    margin-top:18px; width:100%; border:0; border-radius:16px; background:var(--blue); color:#fff;
+    font:inherit; font-size:16px; font-weight:700; padding:15px; cursor:pointer; box-shadow:var(--fab-shadow);
+  }
+  #saveBtn:active{transform:scale(.98)}
+
+  #toast{
+    position:absolute; left:50%; bottom:calc(108px + env(safe-area-inset-bottom)); transform:translate(-50%,20px);
+    background:var(--text); color:var(--bg); font-size:13px; font-weight:600; padding:10px 18px;
+    border-radius:999px; opacity:0; transition:all .3s; pointer-events:none; z-index:10; white-space:nowrap;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+</style>
+</head>
+<body>
+<div id="phone">
+  <main id="main"></main>
+
+  <div id="bar">
+    <button id="navToday" class="on" aria-label="Today">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+    </button>
+    <button id="navCal" aria-label="Calendar">
+      <svg viewBox="0 0 24 24"><path d="M4 8h16M4 8v11h16V8M4 8V5.5h16V8M8 3.5v3M16 3.5v3"/><path d="M8 13h3M8 16.5h5"/></svg>
+    </button>
+  </div>
+  <button id="addBtn" aria-label="Add task">+</button>
+
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-label="Add a task">
+    <div class="grab"></div>
+    <input id="taskInput" placeholder="What needs doing?" autocomplete="off">
+    <div class="chips" id="whenChips">
+      <button class="chip on" data-when="today">Today</button>
+      <button class="chip" data-when="week">This Week</button>
+      <button class="chip" data-when="pick">Pick a day</button>
+    </div>
+    <div id="dayPick" class="chips"></div>
+    <button id="saveBtn">Add task</button>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+(()=>{ 'use strict';
+const $=s=>document.querySelector(s);
+const KEY='daybook.tasks', THEME='daybook.theme';
+const fmt=d=>d.toISOString().slice(0,10);
+const today=()=>{const d=new Date(); d.setHours(0,0,0,0); return d};
+const tISO=()=>fmt(today());
+const addDays=(d,n)=>{const x=new Date(d); x.setDate(x.getDate()+n); return x};
+const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const QUOTES=[
+  'Never do tomorrow what you can do today. Procrastination is the thief of time.',
+  'Small steps every day add up to big things.',
+  'The secret of getting ahead is getting started.',
+  'Focus on the day in front of you.'
+];
+const RING=['var(--yellow)','var(--blue)','var(--red)'];
+
+let tasks=[], view='today', sheetWhen='today', sheetDay=null, editingId=null;
+let calMonth=today().getMonth(), calYear=today().getFullYear(), selDay=tISO();
+
+function load(){
+  try{tasks=JSON.parse(localStorage.getItem(KEY))||null}catch(e){tasks=null}
+  if(!tasks){
+    const t=tISO(), tm=fmt(addDays(today(),1));
+    tasks=[
+      {id:1,text:'Go to the gym',day:t,done:true},
+      {id:2,text:'Reply to Mum',day:t,done:false},
+      {id:3,text:'Book a haircut',day:t,done:false,carried:true},
+      {id:4,text:'20 minutes of reading',day:t,done:false},
+      {id:5,text:'Water the plants',day:tm,done:false},
+      {id:6,text:'Meal prep for the week',day:'week',done:false},
+    ];
+  }
+  let rolled=false;
+  tasks.forEach(x=>{ if(x.day!=='week' && !x.done && x.day<tISO()){x.day=tISO(); x.carried=true; rolled=true} });
+  tasks=tasks.filter(x=>!(x.done && x.day!=='week' && x.day<fmt(addDays(today(),-14))));
+  if(rolled) save();
+}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- components ---------- */
+function donut(done,carried,open){
+  const total=Math.max(1,done+carried+open), R=26, C=2*Math.PI*R;
+  let off=0, segs='';
+  [[done,'var(--blue)'],[carried,'var(--red)'],[open,'var(--yellow)']].forEach(([n,col])=>{
+    if(!n) return;
+    const len=n/total*C;
+    segs+=`<circle r="${R}" cx="34" cy="34" fill="none" stroke="${col}" stroke-width="9"
+      stroke-dasharray="${Math.max(0,len-2)} ${C-len+2}" stroke-dashoffset="${-off}" stroke-linecap="round"/>`;
+    off+=len;
+  });
+  if(!done&&!carried&&!open) segs=`<circle r="${R}" cx="34" cy="34" fill="none" stroke="var(--line)" stroke-width="9"/>`;
+  return `<svg class="donut" width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg)">${segs}</svg>`;
+}
+function taskRow(x){
+  const el=document.createElement('div');
+  el.className='task'+(x.done?' done':''); el.dataset.id=x.id;
+  const ring=RING[x.id%RING.length];
+  const sub = x.day==='week' ? 'anytime this week' : (x.carried&&!x.done ? '<span class="carried">carried from yesterday</span>' : '');
+  el.innerHTML=`
+    <div class="under"><span class="tmrw">→ Tomorrow</span><span class="del">Delete</span></div>
+    <div class="task-inner">
+      <button class="check" style="--ring:${ring}" aria-label="Complete task">
+        <svg viewBox="0 0 16 16"><path d="M2.5 8.5 6 12 13.5 4"/></svg></button>
+      <div class="t-body">
+        <div class="t-title">${esc(x.text)}</div>
+        ${sub?`<div class="t-sub">${sub}</div>`:''}
+      </div>
+      <button class="edit" aria-label="Edit task">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+    </div>`;
+  el.querySelector('.check').addEventListener('click',()=>toggle(x.id));
+  el.querySelector('.edit').addEventListener('click',()=>openSheet(null,null,x.id));
+  attachSwipe(el,x);
+  return el;
+}
+function cardsFor(list,emptyMsg){
+  const wrap=document.createElement('div'); wrap.className='cards';
+  const open=list.filter(x=>!x.done), done=list.filter(x=>x.done);
+  [...open,...done].forEach(x=>wrap.appendChild(taskRow(x)));
+  if(!list.length) wrap.innerHTML=`<div class="empty"><span class="big">☀️</span>${emptyMsg}</div>`;
+  return wrap;
+}
+
+/* ---------- views ---------- */
+function render(){
+  const m=$('#main'); m.innerHTML='';
+  if(view==='today') renderToday(m); else renderCal(m);
+  $('#navToday').classList.toggle('on',view==='today');
+  $('#navCal').classList.toggle('on',view==='cal');
+}
+function renderToday(m){
+  const d=today();
+  const list=tasks.filter(x=>x.day===tISO());
+  const done=list.filter(x=>x.done).length;
+  const carried=list.filter(x=>!x.done&&x.carried).length;
+  const open=list.length-done-carried;
+  const q=QUOTES[(d.getDate()+d.getMonth())%QUOTES.length];
+  const hero=document.createElement('div');
+  hero.innerHTML=`
+    <div class="hero">
+      <div class="hero-row">
+        <div><h1>Hello, Anson</h1><p class="quote">${q}</p></div>
+        <button class="avatar" id="themeBtn" aria-label="Toggle theme">A</button>
+      </div>
+    </div>
+    <div class="stats">
+      ${donut(done,carried,open)}
+      <div class="legend">
+        <span><i class="dot b"></i>Completed ${done} task${done!==1?'s':''}</span>
+        <span><i class="dot r"></i>Carried over ${carried}</span>
+        <span><i class="dot y"></i>Yet to complete ${open}</span>
+      </div>
+      <div class="date">Today, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()} ${d.getFullYear()}</div>
+    </div>
+    <div class="section-title">Today's Tasks</div>`;
+  m.appendChild(hero);
+  m.appendChild(cardsFor(list,'Nothing today.<br>Enjoy it.'));
+  const weekly=tasks.filter(x=>x.day==='week'&&!x.done);
+  if(weekly.length){
+    const st=document.createElement('div'); st.className='section-title'; st.textContent='This Week';
+    m.appendChild(st); m.appendChild(cardsFor(weekly,''));
+  }
+  $('#themeBtn').addEventListener('click',toggleTheme);
+}
+function renderCal(m){
+  const head=document.createElement('div'); head.className='cal-head';
+  head.innerHTML=`<button id="pm" aria-label="Previous month">‹</button><b>${MON[calMonth]} ${calYear}</b><button id="nm" aria-label="Next month">›</button>`;
+  m.appendChild(head);
+  const grid=document.createElement('div'); grid.className='grid';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{
+    const e=document.createElement('div'); e.className='dow'; e.textContent=d; grid.appendChild(e); });
+  const first=new Date(calYear,calMonth,1), days=new Date(calYear,calMonth+1,0).getDate();
+  for(let i=0;i<first.getDay();i++){ const b=document.createElement('button'); b.className='cell'; b.disabled=true; grid.appendChild(b); }
+  for(let d=1;d<=days;d++){
+    const iso=fmt(new Date(calYear,calMonth,d));
+    const b=document.createElement('button'); b.className='cell'+(iso===selDay?' sel':'')+(iso===tISO()?' today':'');
+    b.innerHTML=d+(tasks.some(x=>x.day===iso&&!x.done)?'<span class="mark"></span>':'');
+    b.addEventListener('click',()=>{selDay=iso; render();});
+    grid.appendChild(b);
+  }
+  m.appendChild(grid);
+  head.querySelector('#pm').addEventListener('click',()=>{calMonth--; if(calMonth<0){calMonth=11;calYear--} render();});
+  head.querySelector('#nm').addEventListener('click',()=>{calMonth++; if(calMonth>11){calMonth=0;calYear++} render();});
+
+  const sd=new Date(selDay+'T00:00');
+  const st=document.createElement('div'); st.className='section-title';
+  st.textContent=selDay===tISO()?'Tasks for today':`Tasks for ${DOW[sd.getDay()].slice(0,3)}, ${MON[sd.getMonth()].slice(0,3)} ${sd.getDate()}`;
+  m.appendChild(st);
+  m.appendChild(cardsFor(tasks.filter(x=>x.day===selDay),'Nothing planned this day.'));
+  const weekly=tasks.filter(x=>x.day==='week');
+  const st2=document.createElement('div'); st2.className='section-title'; st2.textContent='Anytime this week';
+  m.appendChild(st2);
+  m.appendChild(cardsFor(weekly,'No weekly tasks yet.'));
+
+  const bk=document.createElement('div'); bk.className='cards'; bk.style.marginTop='26px';
+  bk.innerHTML=`<div style="display:flex; gap:8px">
+    <button class="chip" id="exportBtn">Export tasks</button>
+    <button class="chip" id="importBtn">Import tasks</button></div>
+    <div style="font-size:12px; color:var(--muted); padding:2px 4px 20px">
+      Your tasks live only on this device. Export copies them as text you can paste into Daybook on another device or after a reinstall.</div>`;
+  m.appendChild(bk);
+  bk.querySelector('#exportBtn').addEventListener('click',async()=>{
+    const data=JSON.stringify(tasks);
+    try{ await navigator.clipboard.writeText(data); toast('Copied '+tasks.length+' tasks to clipboard'); }
+    catch(e){ window.prompt('Copy your tasks:',data); }
+  });
+  bk.querySelector('#importBtn').addEventListener('click',()=>{
+    const raw=window.prompt('Paste your exported tasks:'); if(!raw) return;
+    try{
+      const inc=JSON.parse(raw);
+      if(!Array.isArray(inc)||!inc.every(x=>x&&typeof x.text==='string'&&('day' in x))) throw 0;
+      const have=new Set(tasks.map(x=>x.id));
+      let n=0; inc.forEach(x=>{ if(!have.has(x.id)){tasks.push(x); n++} });
+      save(); render(); toast('Imported '+n+' tasks');
+    }catch(e){ toast('That didn’t look like a Daybook export'); }
+  });
+}
+
+/* ---------- actions ---------- */
+function toggle(id){
+  const x=tasks.find(t=>t.id===id); if(!x) return;
+  x.done=!x.done; save();
+  if(navigator.vibrate) navigator.vibrate(x.done?18:8);
+  const el=document.querySelector(`.task[data-id="${id}"]`);
+  if(el){ el.classList.toggle('done',x.done); setTimeout(render, x.done?500:250); }
+}
+function pushTomorrow(id){
+  const x=tasks.find(t=>t.id===id); if(!x) return;
+  x.day=fmt(addDays(today(),1)); x.carried=false; save(); render(); toast('Moved to tomorrow');
+}
+function remove(id){ tasks=tasks.filter(t=>t.id!==id); save(); render(); toast('Deleted'); }
+let toastTimer;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1600); }
+
+/* ---------- swipe ---------- */
+function attachSwipe(el,x){
+  const inner=el.querySelector('.task-inner');
+  let sx=0, dx=0, active=false;
+  inner.addEventListener('pointerdown',e=>{ if(e.target.closest('.check,.edit'))return;
+    sx=e.clientX; dx=0; active=true; inner.style.transition='none'; inner.setPointerCapture(e.pointerId); });
+  inner.addEventListener('pointermove',e=>{ if(!active)return;
+    dx=e.clientX-sx; if(Math.abs(dx)>6) inner.style.transform=`translateX(${dx}px)`; });
+  const end=()=>{ if(!active)return; active=false; inner.style.transition='';
+    if(dx>80){ inner.style.transform='translateX(110%)'; setTimeout(()=>pushTomorrow(x.id),180); }
+    else if(dx<-80){ inner.style.transform='translateX(-110%)'; setTimeout(()=>remove(x.id),180); }
+    else inner.style.transform=''; };
+  inner.addEventListener('pointerup',end); inner.addEventListener('pointercancel',end);
+}
+
+/* ---------- add / edit sheet ---------- */
+function openSheet(when,day,editId){
+  editingId=editId||null;
+  if(editingId){
+    const x=tasks.find(t=>t.id===editingId);
+    $('#taskInput').value=x.text;
+    sheetWhen = x.day==='week' ? 'week' : (x.day===tISO() ? 'today' : 'pick');
+    sheetDay = x.day==='week' ? tISO() : x.day;
+    $('#saveBtn').textContent='Save changes';
+  }else{
+    $('#taskInput').value='';
+    sheetWhen=when|| (view==='cal' && selDay!==tISO() ? 'pick' : 'today');
+    sheetDay=day|| (view==='cal' ? selDay : tISO());
+    if(sheetWhen==='today') sheetDay=tISO();
+    $('#saveBtn').textContent='Add task';
+  }
+  syncChips();
+  $('#scrim').classList.add('open'); $('#sheet').classList.add('open');
+  setTimeout(()=>$('#taskInput').focus(),250);
+}
+function closeSheet(){ $('#scrim').classList.remove('open'); $('#sheet').classList.remove('open'); $('#taskInput').blur(); }
+function syncChips(){
+  document.querySelectorAll('#whenChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.when===sheetWhen));
+  const dp=$('#dayPick'); dp.classList.toggle('show',sheetWhen==='pick');
+  if(sheetWhen==='pick'){ dp.innerHTML='';
+    for(let i=0;i<7;i++){ const day=addDays(today(),i), iso=fmt(day);
+      const b=document.createElement('button'); b.className='chip'+(iso===sheetDay?' on':'');
+      b.textContent=i===0?'Today':i===1?'Tomorrow':DOW[day.getDay()].slice(0,3)+' '+day.getDate();
+      b.addEventListener('click',()=>{sheetDay=iso; syncChips();}); dp.appendChild(b); }
+    if(![...Array(7)].some((_,i)=>fmt(addDays(today(),i))===sheetDay)) sheetDay=tISO();
+  }
+}
+function saveTask(){
+  const text=$('#taskInput').value.trim(); if(!text) return;
+  const day=sheetWhen==='week'?'week':sheetWhen==='today'?tISO():sheetDay;
+  if(editingId){
+    const x=tasks.find(t=>t.id===editingId);
+    if(x){ x.text=text; if(x.day!==day){x.day=day; x.carried=false;} }
+    toast('Saved');
+  }else{
+    tasks.push({id:Date.now(),text,day,done:false});
+    toast('Added ✓');
+    if(day!=='week' && day!==tISO()){ view='cal'; selDay=day;
+      calMonth=new Date(day+'T00:00').getMonth(); calYear=new Date(day+'T00:00').getFullYear(); }
+  }
+  save(); closeSheet(); render();
+}
+
+/* ---------- nav & theme ---------- */
+function toggleTheme(){
+  const cur=document.documentElement.dataset.theme ||
+    (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const next=cur==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next; localStorage.setItem(THEME,next);
+}
+$('#navToday').addEventListener('click',()=>{view='today'; render();});
+$('#navCal').addEventListener('click',()=>{view='cal'; selDay=tISO();
+  calMonth=today().getMonth(); calYear=today().getFullYear(); render();});
+$('#addBtn').addEventListener('click',()=>openSheet());
+$('#scrim').addEventListener('click',closeSheet);
+$('#saveBtn').addEventListener('click',saveTask);
+$('#taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')saveTask()});
+document.querySelectorAll('#whenChips .chip').forEach(c=>c.addEventListener('click',()=>{sheetWhen=c.dataset.when; syncChips();}));
+const savedTheme=localStorage.getItem(THEME); if(savedTheme) document.documentElement.dataset.theme=savedTheme;
+
+load(); render();
+
+/* ---------- offline support ---------- */
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+})();
+</script>
+</body>
+</html>
